@@ -1,0 +1,682 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nafer — Mi Espacio</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        html { scroll-behavior: smooth; }
+        html.lenis, html.lenis body { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        /* ===== BARRA DE NAVEGACIÓN ===== */
+        nav {
+            background: rgba(10, 10, 15, 0.92);
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6), 0 0 30px rgba(74,128,181,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        .logo-contenedor { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-emoji { font-size: 28px; filter: drop-shadow(0 0 8px rgba(74,128,181,0.6)); }
+        .logo-texto { font-size: 24px; font-weight: bold; color: #ffffff; letter-spacing: 3px; text-shadow: 0 0 10px rgba(74,128,181,0.4); }
+        .nav-links { display: flex; align-items: center; gap: 20px; }
+        .nav-links a { 
+            color: #aaa; text-decoration: none; font-size: 16px; padding: 8px 14px;
+            border-radius: 4px; transition: all 0.3s ease;
+        }
+        .nav-links a:hover { color: #fff; background: rgba(74,128,181,0.2); }
+
+        /* ===== PERSONAJE ===== */
+        .personaje-derecha {
+            position: fixed;
+            right: 20px;
+            bottom: 0;
+            width: 180px;
+            height: 260px;
+            background: url('personaje.png') no-repeat center center;
+            background-size: contain;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        body.has-personaje .personaje-derecha { opacity: 0.95; animation: respirar 3s ease-in-out infinite; }
+        @keyframes respirar {
+            0% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-6px) scale(1.02); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        @media (max-width:768px) {
+            .personaje-derecha { width: 130px; height: 190px; right: 10px; }
+        }
+
+        /* ===== SECCIÓN PRINCIPAL ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 100px 20px 60px;
+            background: radial-gradient(circle at center, rgba(74,128,181,0.08) 0%, transparent 60%), 
+                        #000 url('logo-fondo.png') no-repeat center center;
+            background-size: contain;
+            background-attachment: fixed;
+            position: relative;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.55);
+            z-index: 1;
+        }
+        .hero > * { position: relative; z-index: 2; }
+        h1 { 
+            font-size: 52px; margin-bottom: 15px; 
+            background: linear-gradient(90deg, #4a80b5, #6dd5ed, #4a80b5);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: brillo 4s linear infinite;
+        }
+        @keyframes brillo { 0% { background-position: 0 center; } 100% { background-position: 200% center; } }
+        .subtitulo { font-size: 20px; color: #ccc; margin-bottom: 30px; max-width: 650px; line-height: 1.6; }
+
+        /* ===== BOTONES ===== */
+        .boton-enlaces {
+            padding: 13px 28px;
+            background: linear-gradient(135deg, #3a6b99, #4a80b5);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(58,107,153,0.3);
+        }
+        .boton-enlaces:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 6px 20px rgba(74,128,181,0.4);
+        }
+        .boton-enlaces.cerrar { background: linear-gradient(135deg, #444, #555); box-shadow: none; }
+        .boton-enlaces.cerrar:hover { background: linear-gradient(135deg, #555, #666); }
+
+        /* ===== ENLACES OCULTOS ===== */
+        .enlaces-ocultos {
+            display: none;
+            margin-top: 20px;
+            padding: 25px;
+            background: rgba(31,31,45,0.9);
+            border-radius: 12px;
+            border: 1px solid rgba(74,128,181,0.25);
+            max-width: 580px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .enlaces-ocultos.mostrar { display: block; animation: aparecer 0.35s ease; }
+        @keyframes aparecer {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .enlaces-ocultos h4 { color: #6dd5ed; margin-bottom: 15px; font-size: 18px; }
+        .enlaces-ocultos ul { list-style: none; margin: 0; padding: 0; }
+        .enlaces-ocultos li { margin: 14px 0; padding-left: 8px; }
+        .enlaces-ocultos a { color: #4a80b5; text-decoration: none; font-size: 17px; transition: color 0.2s; }
+        .enlaces-ocultos a:hover { color: #6dd5ed; text-decoration: underline; }
+        .enlaces-ocultos p { margin-top:18px; color: #999; font-style: italic; }
+
+        /* ===== PÁGINA WEB ===== */
+        .pagina-oculta {
+            display: none;
+            margin-top: 20px;
+            padding: 25px;
+            background: rgba(31,31,45,0.9);
+            border-radius: 12px;
+            border: 1px solid rgba(74,128,181,0.25);
+            max-width: 780px;
+            width: 100%;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .pagina-oculta.mostrar { display: block; animation: aparecer 0.4s ease; }
+        .pagina-oculta h4 { color: #6dd5ed; margin-bottom: 15px; font-size: 18px; }
+        .pagina-oculta iframe { border: 1px solid rgba(74,128,181,0.2); border-radius: 8px; width: 100%; background: #fff; }
+
+        /* ===== CALCULADORA ===== */
+        .seccion-calc {
+            background: rgba(17,17,28,0.6);
+            padding: 80px 20px;
+        }
+        .seccion-calc h2 {
+            text-align: center; font-size: 34px; margin-bottom: 30px; 
+            color: #fff; text-shadow: 0 0 15px rgba(74,128,181,0.3);
+        }
+        .calculadora-contenedor {
+            max-width: 320px;
+            margin: 0 auto;
+            background: linear-gradient(145deg, #1e1e2f, #2a2a3c);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+            border: 1px solid rgba(74,128,181,0.2);
+        }
+        .calc-pantalla {
+            width: 100%;
+            height: 70px;
+            background: #0f0f1a;
+            color: #6dd5ed;
+            font-size: 28px;
+            text-align: right;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            pointer-events: none;
+            font-weight: 600;
+        }
+        .calc-botones {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .calc-btn {
+            padding: 18px;
+            font-size: 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-weight: 500;
+        }
+        .calc-btn:hover { transform: scale(1.05); }
+        .calc-btn:active { transform: scale(0.95); }
+        .calc-btn.numero { background: #2d2d3f; color: #fff; }
+        .calc-btn.numero:hover { background: #3a3a52; }
+        .calc-btn.operador { background: #4a80b5; color: #fff; }
+        .calc-btn.operador:hover { background: #5a90c5; }
+        .calc-btn.igual { background: linear-gradient(135deg, #2ecc71, #27ae60); color: #fff; grid-row: span 2; height: auto; }
+        .calc-btn.igual:hover { background: linear-gradient(135deg, #3dd67d, #2ecc71); }
+        .calc-btn.limpiar { background: #e74c3c; color: #fff; }
+        .calc-btn.limpiar:hover { background: #ec6050; }
+        .calc-btn.doble { grid-column: span 2; }
+
+        /* ===== PESTAÑAS ===== */
+        .seccion-pestanas {
+            background: rgba(17,17,28,0.6);
+            padding: 80px 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .seccion-pestanas h2 { 
+            text-align: center; font-size: 34px; margin-bottom: 45px; 
+            color: #fff; text-shadow: 0 0 15px rgba(74,128,181,0.3);
+        }
+        .contenedor-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0; border-bottom: 1px solid rgba(74,128,181,0.15); }
+        .boton-pestaña {
+            padding: 14px 26px;
+            background: rgba(31,31,45,0.6);
+            color: #999;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        .boton-pestaña:hover { background: rgba(74,128,181,0.15); color: #fff; }
+        .boton-pestaña.activo { 
+            background: linear-gradient(180deg, rgba(74,128,181,0.35), rgba(74,128,181,0.1)); 
+            color: #fff; border-bottom: 2px solid #4a80b5;
+        }
+        .contenedor-contenido {
+            background: rgba(31,31,45,0.4);
+            border: 1px solid rgba(74,128,181,0.15);
+            border-top: none;
+            border-bottom-left-radius: 14px;
+            border-bottom-right-radius: 14px;
+            padding: 35px;
+            min-height: 350px;
+            backdrop-filter: blur(4px);
+        }
+        .contenido-pestaña { display: none; animation: aparecer 0.4s ease; }
+        .contenido-pestaña.visible { display: block; }
+        .contenido-pestaña h3 { 
+            color: #6dd5ed; margin-bottom: 22px; font-size: 24px; 
+            padding-bottom: 10px; border-bottom: 1px solid rgba(74,128,181,0.15);
+        }
+        .contenido-pestaña p { color: #ccc; line-height: 1.8; margin-bottom: 15px; font-size: 16px; }
+        .contenido-pestaña ul { color: #bbb; margin-left: 25px; line-height: 2; margin-bottom: 20px; }
+        .contenido-pestaña li { margin-bottom: 8px; }
+        .contenido-pestaña img { max-width: 200px; margin: 15px 0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .contenido-pestaña .destacado { 
+            background: rgba(74,128,181,0.08); padding: 15px; border-radius: 8px; 
+            border-left: 3px solid #4a80b5; margin: 15px 0;
+        }
+        .contenido-pestaña .frase {
+            font-style: italic;
+            color: #888;
+            border-left: 2px solid #4a80b5;
+            padding-left: 15px;
+            margin: 20px 0;
+        }
+
+        /* ===== CONTACTO ===== */
+        .seccion-contacto {
+            background: rgba(17,17,28,0.6);
+            padding: 80px 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .seccion-contacto h2 {
+            text-align: center; font-size: 34px; margin-bottom: 30px; 
+            color: #fff; text-shadow: 0 0 15px rgba(74,128,181,0.3);
+        }
+        .form-grupo { margin-bottom: 20px; }
+        .form-grupo label {
+            display: block;
+            color: #6dd5ed;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .form-grupo input,
+        .form-grupo textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(20,20,30,0.8);
+            border: 1px solid rgba(74,128,181,0.25);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+        }
+        .form-grupo input:focus,
+        .form-grupo textarea:focus { border-color: #4a80b5; }
+        .form-grupo textarea { min-height: 120px; resize: vertical; }
+        .btn-enviar {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-enviar:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,204,113,0.3); }
+        .mensaje-exito {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(46,204,113,0.1);
+            border: 1px solid #2ecc71;
+            color: #2ecc71;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .mensaje-exito.visible { display: block; animation: aparecer 0.4s ease; }
+
+        /* ===== PIE DE PÁGINA ===== */
+        footer { 
+            text-align: center; padding: 30px; 
+            background: rgba(5,5,10,0.8);
+            color: #555; font-size: 14px;
+            border-top: 1px solid rgba(74,128,181,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        // Comprobamos si existe la imagen del personaje
+        const imgPrueba = new Image();
+        imgPrueba.onload = function() { document.body.classList.add('has-personaje'); };
+        imgPrueba.src = 'personaje.png';
+    </script>
+
+    <div class="personaje-derecha"></div>
+
+    <nav>
+        <a href="#" class="logo-contenedor">
+            <span class="logo-emoji">⚡</span>
+            <span class="logo-texto">NAFER</span>
+        </a>
+        <div class="nav-links">
+            <a href="#inicio">Inicio</a>
+            <a href="#notas">Mis Notas</a>
+            <a href="#calculadora">Calculadora</a>
+            <a href="#contacto">Contacto</a>
+        </div>
+    </nav>
+
+    <section class="hero" id="inicio"
+
+                <h1>¡Bienvenido a mi espacio! ✨</h1>
+        <p class="subtitulo">Soy Nafer — Un lugar donde reúno mis ideas, proyectos y el camino que voy construyendo día a día. Gracias por estar aquí.</p>
+        
+        <button class="boton-enlaces" onclick="mostrarOcultarEnlaces()">🔗 Mis Redes Sociales</button>
+        <div id="lista-enlaces" class="enlaces-ocultos">
+            <h4>📬 Sígueme en mis redes:</h4>
+            <ul>
+                <li><a href="https://youtube.com/@ilaften?si=nIbaSXRrM-JYRYf3" target="_blank">▶️ YouTube — @ilaften</a></li>
+                <li><a href="http://tiktok.com/@nafer2105" target="_blank">📱 TikTok — @nafer2105</a></li>
+                <li><a href="https://www.instagram.com/nafer_sadboy" target="_blank">📸 Instagram — @nafer_sadboy</a></li>
+                <li><a href="https://www.facebook.com/share/19uA17nL5T/" target="_blank">📘 Facebook — Nafer</a></li>
+            </ul>
+            <h4>📋 En esta sección encuentras:</h4>
+            <ul>
+                <li>Mis videos y contenido en YouTube</li>
+                <li>Mis publicaciones cortas en TikTok</li>
+                <li>Fotos y avances en Instagram</li>
+                <li>Noticias y actualizaciones en Facebook</li>
+                <li>Enlaces directos a todos mis proyectos</li>
+            </ul>
+            <p>Gracias por visitar mi espacio. Aquí iré compartiendo todo lo que creo, aprendo y construyo paso a paso. ¡Bienvenido a mi viaje! ✨💪</p>
+        </div>
+
+        <button class="boton-enlaces" onclick="mostrarOcultarPagina()">🌐 Ver Página Web</button>
+        <div id="contenedor-pagina" class="pagina-oculta">
+            <h4>📄 Política de Privacidad — Calculadora Nafer</h4>
+            <iframe src="https://wonderful-lollipop-bbf0d5.netlify.app/" width="100%" height="450"></iframe>
+            <br><br>
+            <button class="boton-enlaces cerrar" onclick="mostrarOcultarPagina()">✖ Cerrar página</button>
+        </div>
+        
+        <p style="margin-top: 35px; color: #777;">⬇️ Desplázate hacia abajo para ver mis notas, la calculadora y el formulario de contacto</p>
+    </section>
+
+    <!-- ===== SECCIÓN DE NOTAS ===== -->
+    <section class="seccion-pestanas" id="notas">
+        <h2>📂 Mis Notas y Trabajos</h2>
+        <div class="contenedor-botones">
+            <button class="boton-pestaña activo" onclick="cambiarPestana(1)">📘 Nota 1</button>
+            <button class="boton-pestaña" onclick="cambiarPestana(2)">📗 Nota 2</button>
+            <button class="boton-pestaña" onclick="cambiarPestana(3)">📙 Nota 3</button>
+            <button class="boton-pestaña" onclick="cambiarPestana(4)">📕 Nota 4</button>
+        </div>
+        <div class="contenedor-contenido">
+            
+            <!-- 📘 NOTA 1 — SOBRE MÍ Y MI PROPÓSITO -->
+            <div class="contenido-pestaña visible" id="pestaña1">
+                <h3>📘 Mi Espacio — ¿De qué trata todo esto?</h3>
+                <p>¡Hola! Soy Nafer. Este sitio es como mi cuaderno digital, donde reúno lo que aprendo, lo que creo y lo que voy descubriendo en mi camino.</p>
+                
+                <div class="destacado">
+                    <strong>🎯 Mi propósito:</strong> Crecer, aprender y compartir. No soy perfecto, pero cada día intento ser un poco mejor que ayer. Aquí guardo mis avances.
+                </div>
+                
+                <p>¿Qué encontrarás aquí?</p>
+                <ul>
+                    <li>📚 Mis apuntes y tareas organizados por materia</li>
+                    <li>🎵 Mi música y proyectos creativos</li>
+                    <li>💻 Lo que aprendo sobre programación y tecnología</li>
+                    <li>🚀 Ideas que quiero convertir en realidad</li>
+                    <li>✨ Pequeños logros que quiero recordar siempre</li>
+                </ul>
+                
+                <img src="logo-fondo.png" alt="Logo Nafer">
+                
+                <div class="frase">
+                    "El éxito no es el final, el fracaso no es fatal: lo que cuenta es el valor de continuar." — Winston Churchill 🌟
+                </div>
+            </div>
+
+            <!-- 📗 NOTA 2 — PROYECTOS Y CREACIONES -->
+            <div class="contenido-pestaña" id="pestaña2">
+                <h3>📗 Mis Proyectos — Donde las ideas cobran vida</h3>
+                
+                <p><em>"La creatividad es la inteligencia divirtiéndose."</em> — Albert Einstein 🎨</p>
+                
+                <p>Crear es una de las cosas que más me apasiona. Cada proyecto empieza como una pequeña idea en mi mente, y poco a poco va tomando forma hasta convertirse en algo real.</p>
+                
+                <ul>
+                    <li><strong>🎵 Música:</strong> Componer temas instrumentales es mi forma de expresarme sin palabras. Cada pista cuenta una historia.</li>
+                    <li><strong>📱 Calculadora Nafer:</strong> Mi primera aplicación móvil, diseñada para ser sencilla, útil y con un toque personal único.</li>
+                    <li><strong>🌐 Esta página web:</strong> Mi espacio digital, construido línea por línea, como una ventana a todo lo que hago.</li>
+                    <li><strong>🎬 Próximamente:</strong> Un cortometraje visual que estoy imaginando, donde combino música, imágenes y narrativa.</li>
+                </ul>
+                
+                <div class="destacado">
+                    💡 <strong>Mi filosofía:</strong> No esperes a estar listo para empezar. Empieza hoy, aprende sobre la marcha y mejora cada día. El camino se construye paso a paso. 🚀
+                </div>
+            </div>
+
+            <!-- 📙 NOTA 3 — APRENDIZAJE Y CRECIMIENTO -->
+            <div class="contenido-pestaña" id="pestaña3">
+                <h3>📙 Aprendiendo y Creciendo</h3>
+                
+                <p><em>"Nunca dejes de aprender, porque la vida nunca deja de enseñar."</em> 📖</p>
+                
+                <p>Cada día es una oportunidad para descubrir algo nuevo. No tengo todas las respuestas, y está bien — porque lo importante no es saberlo todo, sino tener el deseo de buscarlo.</p>
+                
+                <p><strong>📚 Lo que estoy aprendiendo ahora:</strong></p>
+                <ul>
+                    <li>Matemáticas aplicadas — porque los números son parte de todo lo que nos rodea</li>
+                    <li>Derecho digital y protección de datos — para entender cómo funcionamos en este mundo conectado</li>
+                    <li>Programación web y móvil — construyendo herramientas desde cero</li>
+                    <li>Composición musical — encontrando el ritmo en cada cosa que hago</li>
+                </ul>
+                
+                <p><strong>🌱 Lo que he descubierto:</strong></p>
+                <ul>
+                    <li>El error no es fracaso, es una lección que te acerca a la solución</li>
+                    <li>La constancia vence a la inspiración</li>
+                    <li>Pedir ayuda es señal de valentía, no de debilidad</li>
+                    <li>Lo que aprendes, nadie te lo puede quitar</li>
+                </ul>
+                
+                <div class="frase">
+                    "El conocimiento es el único bien que al compartirlo, aumenta." 🌍✨
+                </div>
+            </div>
+
+            <!-- 📕 NOTA 4 — METAS Y SUEÑOS -->
+            <div class="contenido-pestaña" id="pestaña4">
+                <h3>📕 Metas y Sueños — Hacia dónde voy</h3>
+                
+                <p><em>"Si puedes soñarlo, puedes hacerlo."</em> — Walt Disney ✨</p>
+                
+                <p>Tener un destino claro hace que cada paso valga la pena. No todo sucederá mañana, pero cada día me acerco un poco más.</p>
+                
+                <p><strong>🎯 Metas a corto plazo:</strong></p>
+                <ul>
+                    <li>✅ Terminar y publicar mi aplicación en Google Play</li>
+                    <li>✅ Publicar mis primeras canciones en plataformas digitales</li>
+                    <li>📋 Mantener buenas calificaciones en mis materias</li>
+                    <li>📋 Seguir mejorando esta página web</li>
+                </ul>
+                
+                <p><strong>🚀 Metas a mediano plazo:</strong></p>
+                <ul>
+                    <li>Crear más aplicaciones que resuelvan problemas reales</li>
+                    <li>Establecer mi marca personal como creador</li>
+                    <li>Aprender diseño gráfico y edición de video</li>
+                    <li>Colaborar con otros creadores</li>
+                </ul>
+                
+                <p><strong>🌟 Mi visión a largo plazo:</strong></p>
+                <p>Convertir mis pasiones en algo que pueda compartir con el mundo. No busco ser perfecto, busco ser yo, y que mi trabajo pueda inspirar a alguien más a creer en sus propios sueños.</p>
+                
+                <div class="destacado">
+                    🔥 <strong>Para mí mismo en el futuro:</strong> Recuerda por qué empezaste. No te rindas, incluso cuando sea difícil. Tu esfuerzo hoy es tu orgullo de mañana. ¡Tú puedes! 💪✨
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SECCIÓN CALCULADORA ===== -->
+    <section class="seccion-calc" id="calculadora">
+        <h2>🧮 Calculadora Nafer</h2>
+        <div class="calculadora-contenedor">
+            <input type="text" id="pantalla-calc" class="calc-pantalla" value="0" readonly>
+            <div class="calc-botones">
+                <button class="calc-btn limpiar" onclick="limpiarCalc()">C</button>
+                <button class="calc-btn operador" onclick="agregarValor('/')">÷</button>
+                <button class="calc-btn operador" onclick="agregarValor('*')">×</button>
+                <button class="calc-btn operador" onclick="agregarValor('-')">−</button>
+                
+                <button class="calc-btn numero" onclick="agregarValor('7')">7</button>
+                <button class="calc-btn numero" onclick="agregarValor('8')">8</button>
+                <button class="calc-btn numero" onclick="agregarValor('9')">9</button>
+                <button class="calc-btn operador" onclick="agregarValor('+')">+</button>
+                
+                <button class="calc-btn numero" onclick="agregarValor('4')">4</button>
+                <button class="calc-btn numero" onclick="agregarValor('5')">5</button>
+                <button class="calc-btn numero" onclick="agregarValor('6')">6</button>
+                
+                <button class="calc-btn numero" onclick="agregarValor('1')">1</button>
+                <button class="calc-btn numero" onclick="agregarValor('2')">2</button>
+                <button class="calc-btn numero" onclick="agregarValor('3')">3</button>
+                <button class="calc-btn igual" onclick="calcular()">=</button>
+                
+                <button class="calc-btn numero doble" onclick="agregarValor('0')">0</button>
+                <button class="calc-btn numero" onclick="agregarValor('.')">.</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== SECCIÓN CONTACTO ===== -->
+    <section class="seccion-contacto" id="contacto">
+        <h2>✉️ Contáctame</h2>
+        <form id="form-contacto">
+            <div class="form-grupo">
+                <label for="nombre">Tu nombre</label>
+                <input type="text" id="nombre" placeholder="Escribe tu nombre" required>
+            </div>
+            <div class="form-grupo">
+                <label for="correo">Tu correo</label>
+                <input type="email" id="correo" placeholder="tu@email.com" required>
+            </div>
+            <div class="form-grupo">
+                <label for="mensaje">Tu mensaje</label>
+                <textarea id="mensaje" placeholder="Escribe aquí tu mensaje..." required></textarea>
+            </div>
+            <button type="submit" class="btn-enviar">📤 Enviar Mensaje</button>
+            <div id="exito-mensaje" class="mensaje-exito">
+                ✅ ¡Mensaje enviado con éxito! Gracias por escribirme. Te responderé pronto. 💬✨
+            </div>
+        </form>
+    </section>
+
+    <!-- ===== PIE DE PÁGINA ===== -->
+    <footer>
+        <p>© 2026 Nafer — Todos los derechos reservados</p>
+        <p>Hecho con 💜 en México</p>
+    </footer>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script>
+        // Inicializar Lenis para scroll suave
+        const lenis = new Lenis()
+        function raf(time) {
+            lenis.raf(time)
+            requestAnimationFrame(raf)
+        }
+        requestAnimationFrame(raf)
+
+        // Función para mostrar/ocultar enlaces de redes sociales
+        function mostrarOcultarEnlaces() {
+            const caja = document.getElementById('lista-enlaces');
+            caja.classList.toggle('mostrar');
+        }
+
+        // Función para mostrar/ocultar página web
+        function mostrarOcultarPagina() {
+            const caja = document.getElementById('contenedor-pagina');
+            caja.classList.toggle('mostrar');
+        }
+
+        // Función para cambiar pestañas
+        function cambiarPestana(numero) {
+            // Quitar clase activa de todos los botones
+            const botones = document.querySelectorAll('.boton-pestaña');
+            botones.forEach(btn => btn.classList.remove('activo'));
+            // Poner activo al botón presionado
+            event.target.classList.add('activo');
+            
+            // Ocultar todo el contenido
+            const contenidos = document.querySelectorAll('.contenido-pestaña');
+            contenidos.forEach(caja => caja.classList.remove('visible'));
+            // Mostrar el seleccionado
+            document.getElementById('pestaña' + numero).classList.add('visible');
+        }
+
+        // Funciones de la Calculadora
+        let valorPantalla = '0';
+        
+        function agregarValor(valor) {
+            if (valorPantalla === '0' && valor !== '.') {
+                valorPantalla = valor;
+            } else {
+                valorPantalla += valor;
+            }
+            actualizarPantalla();
+        }
+        
+        function limpiarCalc() {
+            valorPantalla = '0';
+            actualizarPantalla();
+        }
+        
+        function calcular() {
+            try {
+                // Reemplazamos × por * para que JavaScript lo entienda
+                let expresion = valorPantalla.replace(/×/g, '*');
+                let resultado = eval(expresion);
+                valorPantalla = String(resultado);
+                actualizarPantalla();
+            } catch {
+                valorPantalla = 'Error';
+                actualizarPantalla();
+                setTimeout(() => {
+                    valorPantalla = '0';
+                    actualizarPantalla();
+                }, 1500);
+            }
+        }
+        
+
+            function actualizarPantalla() {
+    document.getElementById('pantalla-calc').value = valorPantalla;
+}
+
+// Formulario de contacto
+document.getElementById('form-contacto').addEventListener('submit', function(e) {
+    e.preventDefault();
+    document.getElementById('exito-mensaje').classList.add('visible');
+    this.reset();
+    setTimeout(() => {
+        document.getElementById('exito-mensaje').classList.remove('visible');
+    }, 5000);
+});
+    </script>
+</body>
+</html>
+
+
+
